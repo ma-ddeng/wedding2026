@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — 스마트청첩장 내부 관리</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#0A1628;--navy-light:#132040;--navy-mid:#1a2d50;--gold:#C9A84C;--gold-light:#e2c47a;--white:#fff;--w70:rgba(255,255,255,.7);--w40:rgba(255,255,255,.4);--w10:rgba(255,255,255,.07);--green:#4CAF7D;--red:#E05555;--yellow:#E0B955}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--navy);color:var(--white);font-family:'Noto Sans KR',sans-serif;min-height:100vh}
+
+/* LOGIN */
+#loginScreen{position:fixed;inset:0;background:var(--navy);display:flex;align-items:center;justify-content:center;z-index:999}
+.login-box{background:var(--navy-light);border:1px solid rgba(201,168,76,.2);border-radius:8px;padding:56px 48px;text-align:center;max-width:380px;width:90%}
+.login-logo{font-family:'Noto Serif KR',serif;font-size:24px;font-weight:700;color:var(--gold);margin-bottom:8px}
+.login-logo span{color:var(--white)}
+.login-sub{font-size:13px;color:var(--w70);margin-bottom:36px;font-weight:300}
+.login-input{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:14px 18px;color:var(--white);font-family:'Noto Sans KR',sans-serif;font-size:15px;outline:none;text-align:center;letter-spacing:.15em;margin-bottom:16px;transition:border-color .2s}
+.login-input:focus{border-color:var(--gold)}
+.login-btn{width:100%;background:var(--gold);color:var(--navy);border:none;padding:14px;font-family:'Noto Sans KR',sans-serif;font-size:14px;font-weight:700;border-radius:4px;cursor:pointer;transition:all .2s}
+.login-btn:hover{background:var(--gold-light)}
+.login-err{font-size:12px;color:var(--red);margin-top:12px;min-height:18px}
+
+/* MAIN */
+#mainApp{display:none}
+.top-bar{background:rgba(10,22,40,.95);backdrop-filter:blur(12px);border-bottom:1px solid rgba(201,168,76,.12);padding:14px 32px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.bar-logo{font-family:'Noto Serif KR',serif;font-size:16px;font-weight:700;color:var(--gold)}.bar-logo span{color:var(--white)}
+.bar-right{display:flex;align-items:center;gap:20px}
+.bar-link{color:var(--w70);text-decoration:none;font-size:13px;transition:color .2s}.bar-link:hover{color:var(--gold)}
+.logout-btn{background:transparent;border:1px solid rgba(255,255,255,.15);color:var(--w70);padding:7px 16px;border-radius:4px;font-size:12px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all .2s}
+.logout-btn:hover{border-color:var(--red);color:var(--red)}
+
+/* TABS */
+.tab-nav{background:var(--navy-light);border-bottom:1px solid rgba(255,255,255,.06);padding:0 32px;display:flex;gap:0;overflow-x:auto}
+.tab-btn{padding:16px 22px;font-size:13px;font-weight:500;color:var(--w70);cursor:pointer;border:none;background:transparent;border-bottom:2px solid transparent;white-space:nowrap;transition:all .2s;font-family:'Noto Sans KR',sans-serif}
+.tab-btn:hover{color:var(--white)}
+.tab-btn.active{color:var(--gold);border-bottom-color:var(--gold)}
+
+/* TAB CONTENT */
+.tab-content{display:none;padding:36px 32px;max-width:1100px;margin:0 auto}
+.tab-content.active{display:block}
+
+/* SECTION TITLES */
+.t-title{font-family:'Noto Serif KR',serif;font-size:24px;font-weight:700;margin-bottom:8px}
+.t-sub{font-size:14px;color:var(--w70);font-weight:300;margin-bottom:28px;line-height:1.6}
+
+/* STRATEGY TAB */
+.phase-block{background:var(--navy-light);border:1px solid rgba(201,168,76,.15);border-radius:6px;padding:28px 28px;margin-bottom:20px}
+.phase-header{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.phase-badge{background:var(--gold);color:var(--navy);font-size:11px;font-weight:700;padding:4px 12px;border-radius:100px;letter-spacing:.05em;white-space:nowrap}
+.phase-title{font-size:16px;font-weight:700}
+.phase-period{font-size:12px;color:var(--w70);font-weight:300;margin-left:auto}
+.task-list{display:flex;flex-direction:column;gap:10px}
+.task-item{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;background:var(--w10);border-radius:4px;cursor:pointer;transition:background .2s}
+.task-item:hover{background:rgba(201,168,76,.07)}
+.task-item.done{opacity:.5}
+.task-cb{width:18px;height:18px;border:1.5px solid rgba(201,168,76,.4);border-radius:3px;flex-shrink:0;margin-top:1px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--gold);transition:all .2s}
+.task-item.done .task-cb{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+.task-text{font-size:13px;line-height:1.5;flex:1}
+.task-item.done .task-text{text-decoration:line-through;color:var(--w40)}
+.task-note{font-size:11px;color:var(--w40);font-weight:300;margin-top:3px}
+
+/* PAMPHLET TAB */
+.pam-tabs{display:flex;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+.pam-tab{padding:9px 20px;border:1px solid rgba(201,168,76,.2);border-radius:100px;font-size:13px;color:var(--w70);cursor:pointer;transition:all .2s;font-family:'Noto Sans KR',sans-serif;background:transparent}
+.pam-tab.active,.pam-tab:hover{background:var(--gold);color:var(--navy);border-color:var(--gold);font-weight:700}
+.pam-display{background:var(--navy-light);border:1px solid rgba(201,168,76,.15);border-radius:8px;padding:40px 44px;margin-bottom:20px;min-height:400px}
+.pam-title{font-family:'Noto Serif KR',serif;font-size:22px;font-weight:700;color:var(--gold);margin-bottom:6px}
+.pam-tagline{font-size:14px;color:var(--w70);margin-bottom:28px;font-weight:300}
+.pam-section{margin-bottom:22px}
+.pam-section-title{font-size:13px;font-weight:700;color:var(--gold-light);letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.pam-section p{font-size:14px;color:var(--w70);line-height:1.8;font-weight:300}
+.pam-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 0}
+.pam-stat{background:var(--w10);padding:16px;border-radius:4px;text-align:center;border:1px solid rgba(201,168,76,.1)}
+.pam-stat .ps-num{font-family:'Noto Serif KR',serif;font-size:24px;font-weight:700;color:var(--gold);display:block}
+.pam-stat .ps-lbl{font-size:11px;color:var(--w70)}
+.pam-cta{background:var(--gold);color:var(--navy);padding:14px 28px;border-radius:4px;font-weight:700;font-size:14px;display:inline-block;margin-top:12px}
+.pam-actions{display:flex;gap:12px}
+.btn-outline{padding:10px 20px;border:1px solid rgba(201,168,76,.3);background:transparent;color:var(--gold);border-radius:4px;font-size:13px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all .2s}
+.btn-outline:hover{background:var(--gold-dim);border-color:var(--gold)}
+.btn-gold{padding:10px 20px;background:var(--gold);color:var(--navy);border:none;border-radius:4px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all .2s}
+.btn-gold:hover{background:var(--gold-light)}
+.upload-area{border:1px dashed rgba(201,168,76,.25);border-radius:6px;padding:28px;text-align:center;margin-top:20px;cursor:pointer;transition:all .2s}
+.upload-area:hover{border-color:rgba(201,168,76,.5);background:rgba(201,168,76,.04)}
+.upload-icon{font-size:28px;margin-bottom:8px}
+.upload-text{font-size:13px;color:var(--w70);font-weight:300}
+.file-links{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+.file-link-item{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--w10);border-radius:4px}
+.file-link-item .fi-icon{font-size:16px}
+.file-link-item a{color:var(--gold);text-decoration:none;font-size:13px;flex:1}
+.file-link-item a:hover{text-decoration:underline}
+.file-link-item .fi-date{font-size:11px;color:var(--w40)}
+
+/* PIPELINE TAB */
+.pipeline{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;overflow-x:auto;min-width:0}
+.pl-col{background:var(--navy-light);border-radius:6px;padding:14px;min-height:400px}
+.pl-col-title{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin-bottom:14px;padding-bottom:10px;border-bottom:2px solid;display:flex;align-items:center;justify-content:space-between}
+.pl-col[data-stage="0"] .pl-col-title{color:#888;border-color:#444}
+.pl-col[data-stage="1"] .pl-col-title{color:var(--yellow);border-color:var(--yellow)}
+.pl-col[data-stage="2"] .pl-col-title{color:#5bb8ff;border-color:#5bb8ff}
+.pl-col[data-stage="3"] .pl-col-title{color:var(--green);border-color:var(--green)}
+.pl-col[data-stage="4"] .pl-col-title{color:var(--gold);border-color:var(--gold)}
+.pl-count{background:rgba(255,255,255,.1);padding:2px 8px;border-radius:100px;font-size:10px}
+.pl-card{background:var(--navy);border:1px solid rgba(255,255,255,.07);border-radius:4px;padding:12px;margin-bottom:10px;cursor:grab;transition:all .2s;position:relative}
+.pl-card:hover{border-color:rgba(201,168,76,.3);transform:translateY(-1px)}
+.pl-card-name{font-size:13px;font-weight:700;margin-bottom:4px}
+.pl-card-loc{font-size:11px;color:var(--w40);margin-bottom:8px}
+.pl-card-date{font-size:10px;color:var(--w40)}
+.pl-card-actions{display:flex;gap:6px;margin-top:8px}
+.pl-move-btn{background:rgba(255,255,255,.06);border:none;color:var(--w70);padding:4px 10px;border-radius:3px;font-size:10px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;transition:all .2s;white-space:nowrap}
+.pl-move-btn:hover{background:rgba(201,168,76,.15);color:var(--gold)}
+.pl-add-btn{width:100%;background:transparent;border:1px dashed rgba(255,255,255,.12);color:var(--w40);padding:8px;border-radius:4px;font-size:12px;cursor:pointer;font-family:'Noto Sans KR',sans-serif;margin-top:8px;transition:all .2s}
+.pl-add-btn:hover{border-color:rgba(201,168,76,.3);color:var(--gold)}
+
+/* TODO TAB */
+.todo-sections{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.todo-col{background:var(--navy-light);border:1px solid rgba(201,168,76,.12);border-radius:6px;padding:24px}
+.todo-col-title{font-size:14px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.todo-badge{font-size:10px;padding:3px 10px;border-radius:100px;font-weight:700;letter-spacing:.05em}
+.badge-now{background:rgba(201,168,76,.2);color:var(--gold)}
+.badge-soon{background:rgba(91,184,255,.15);color:#5bb8ff}
+.badge-later{background:rgba(76,175,125,.15);color:var(--green)}
+.badge-done{background:rgba(255,255,255,.08);color:var(--w40)}
+.todo-items{display:flex;flex-direction:column;gap:8px}
+.todo-item{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;background:var(--w10);border-radius:4px;cursor:pointer;transition:all .2s}
+.todo-item:hover{background:rgba(201,168,76,.07)}
+.todo-item.done{opacity:.45}
+.todo-cb{width:16px;height:16px;border:1.5px solid rgba(201,168,76,.35);border-radius:3px;flex-shrink:0;margin-top:2px;display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--gold)}
+.todo-item.done .todo-cb{background:var(--gold);border-color:var(--gold);color:var(--navy)}
+.todo-text-wrap{flex:1}
+.todo-text{font-size:13px;line-height:1.4}
+.todo-item.done .todo-text{text-decoration:line-through;color:var(--w40)}
+.todo-tag{font-size:10px;color:var(--w40);margin-top:3px}
+.add-todo{display:flex;gap:8px;margin-top:12px}
+.add-todo input{flex:1;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:4px;padding:8px 12px;color:var(--white);font-family:'Noto Sans KR',sans-serif;font-size:12px;outline:none}
+.add-todo input:focus{border-color:rgba(201,168,76,.4)}
+.add-todo button{background:var(--gold);color:var(--navy);border:none;padding:8px 14px;border-radius:4px;font-size:11px;font-weight:700;cursor:pointer}
+
+/* REVENUE TAB */
+.rev-header{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+.rev-stat{background:var(--navy-light);border:1px solid rgba(201,168,76,.12);border-radius:6px;padding:22px 20px}
+.rev-stat-num{font-family:'Noto Serif KR',serif;font-size:28px;font-weight:700;color:var(--gold);margin-bottom:4px}
+.rev-stat-lbl{font-size:12px;color:var(--w70);font-weight:300}
+.rev-table{width:100%;border-collapse:collapse;background:var(--navy-light);border-radius:6px;overflow:hidden;border:1px solid rgba(201,168,76,.1)}
+.rev-table th{background:rgba(201,168,76,.08);padding:12px 16px;text-align:left;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);border-bottom:1px solid rgba(201,168,76,.1)}
+.rev-table td{padding:12px 16px;font-size:13px;border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle}
+.rev-table tr:last-child td{border-bottom:none}
+.rev-table tr:hover td{background:rgba(201,168,76,.04)}
+.rev-input{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:3px;padding:5px 10px;color:var(--white);font-family:'Noto Sans KR',sans-serif;font-size:12px;width:70px;text-align:center;outline:none}
+.rev-input:focus{border-color:var(--gold)}
+.status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+.dot-on{background:var(--green)}.dot-off{background:var(--w40)}
+.add-studio{display:flex;gap:10px;margin-top:16px;align-items:center}
+.add-studio input{flex:1;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:4px;padding:9px 14px;color:var(--white);font-family:'Noto Sans KR',sans-serif;font-size:13px;outline:none}
+.add-studio input:focus{border-color:rgba(201,168,76,.4)}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;align-items:center;justify-content:center}
+.modal-overlay.open{display:flex}
+.modal{background:var(--navy-light);border:1px solid rgba(201,168,76,.2);border-radius:8px;padding:36px;width:90%;max-width:440px}
+.modal-title{font-size:18px;font-weight:700;margin-bottom:20px}
+.modal-input{width:100%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:11px 14px;color:var(--white);font-family:'Noto Sans KR',sans-serif;font-size:13px;outline:none;margin-bottom:12px}
+.modal-input:focus{border-color:var(--gold)}
+.modal-btns{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
+.modal-cancel{background:transparent;border:1px solid rgba(255,255,255,.15);color:var(--w70);padding:9px 18px;border-radius:4px;font-size:13px;cursor:pointer;font-family:'Noto Sans KR',sans-serif}
+.modal-ok{background:var(--gold);color:var(--navy);border:none;padding:9px 18px;border-radius:4px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Noto Sans KR',sans-serif}
+
+/* GOLD TEXT */
+.text-gold{color:var(--gold)}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">Smart<span>청첩장</span></div>
+    <div class="login-sub">내부 관리 시스템 · 관리자 전용</div>
+    <input type="password" class="login-input" id="pwInput" placeholder="●●●●●●●●" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="login-btn" onclick="doLogin()">입장하기</button>
+    <div class="login-err" id="loginErr"></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp">
+  <div class="top-bar">
+    <div class="bar-logo">Smart<span>청첩장</span> <span style="font-size:11px;color:var(--w40);font-family:'Noto Sans KR',sans-serif;font-weight:300;margin-left:8px">Admin</span></div>
+    <div class="bar-right">
+      <a href="index.html" class="bar-link" target="_blank">← 퍼블릭 사이트 보기</a>
+      <button class="logout-btn" onclick="logout()">로그아웃</button>
+    </div>
+  </div>
+
+  <div class="tab-nav">
+    <button class="tab-btn active" onclick="switchTab('strategy',this)">📋 사업 전략 A-Z</button>
+    <button class="tab-btn" onclick="switchTab('pamphlet',this)">📁 팜플렛 자료실</button>
+    <button class="tab-btn" onclick="switchTab('pipeline',this)">🏢 영업 파이프라인</button>
+    <button class="tab-btn" onclick="switchTab('todo',this)">✅ 내 할일</button>
+    <button class="tab-btn" onclick="switchTab('revenue',this)">💰 수익 트래킹</button>
+  </div>
+
+  <!-- TAB: STRATEGY -->
+  <div id="tab-strategy" class="tab-content active">
+    <div class="t-title">사업 전략 A to Z</div>
+    <div class="t-sub">단계별로 무엇을 해야 하는지 확인하고, 완료한 항목은 체크해서 진행 상황을 관리하세요.</div>
+
+    <div class="phase-block">
+      <div class="phase-header">
+        <div class="phase-badge">PHASE 0</div>
+        <div class="phase-title">준비 단계 — 지금 당장 해야 할 것들</div>
+        <div class="phase-period">지금 ~ 1개월</div>
+      </div>
+      <div class="task-list" id="p0-tasks">
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">샘플 모바일 청첩장 10종 이상 완성</div><div class="task-note">다양한 디자인 구비 → 고객 선택 폭 확보</div></div></div>
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">태블릿 데모 앱 완성 (셀렉 연동 기능 포함)</div><div class="task-note">1초 내 사진 동기화 · 휴대폰 번호 인증 · 결제 연동</div></div></div>
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">수익 정산 시스템 구축 및 테스트</div><div class="task-note">건당 12,000원 스튜디오 배분 · 자동 계산 로직</div></div></div>
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">계약서 초안 작성 (법무 검토 권장)</div><div class="task-note">수익 배분 조건 · 서비스 중단 조항 · 데이터 보안 조항</div></div></div>
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">이 홈페이지(index.html) 실제 도메인에 배포</div><div class="task-note">cafe24 또는 Github Pages 활용 추천</div></div></div>
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">팸플렛 인쇄본 제작 (A4 또는 3단 접지)</div><div class="task-note">Canva 활용 → 로컬 인쇄소 발주</div></div></div>
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">지인 스튜디오 1~2곳 파일럿 협의</div><div class="task-note">실제 데이터 확보 → 영업 설득력 극대화</div></div></div>
+      </div>
+    </div>
+
+    <div class="phase-block">
+      <div class="phase-header">
+        <div class="phase-badge">PHASE 1</div>
+        <div class="phase-title">파일럿 — 서울 10개소 영업 및 데이터 수집</div>
+        <div class="phase-period">1 ~ 3개월</div>
+      </div>
+      <div class="task-list">
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">서울 타겟 스튜디오 100개소 리스트업</div><div class="task-note">인스타그램·네이버 검색 → 스프레드시트 정리</div></div></div>
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">콜드콜 or DM → 방문 약속 10개소 확보</div><div class="task-note">스크립트: "비용 0원, 태블릿 무상, 수익 40%만 드립니다"</div></div></div>
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">현장 방문 시연 → 계약 체결 목표 5개소</div><div class="task-note">태블릿 데모 필수 지참 · 팸플렛 배포</div></div></div>
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">실제 판매 전환율 데이터 측정 (주간 단위)</div><div class="task-note">스튜디오별 방문 커플 수 vs 실제 판매 건수 기록</div></div></div>
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">케이스 스터디 1~2개 완성</div><div class="task-note">"A스튜디오 월 23건, 순수익 276,000원 달성" 형태로 작성</div></div></div>
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">문제점 파악 및 앱/서비스 개선 반영</div><div class="task-note">스튜디오 사장님 피드백 수집 → 개발팀 전달</div></div></div>
+      </div>
+    </div>
+
+    <div class="phase-block">
+      <div class="phase-header">
+        <div class="phase-badge">PHASE 2</div>
+        <div class="phase-title">확장 — 웨딩플래너 파트너십 + 수도권 100개소</div>
+        <div class="phase-period">3 ~ 6개월</div>
+      </div>
+      <div class="task-list">
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">케이스 스터디를 무기로 웨딩플래너 20명 파트너 모집</div><div class="task-note">플래너 1명 = 평균 연결 스튜디오 5~10개소</div></div></div>
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">플래너 파트너 수수료 구조 확정 (건당 3,000원 등)</div><div class="task-note">Direct Partner 10% / Master Planner 15% 구조</div></div></div>
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">수도권 스튜디오 100개소 계약 목표</div><div class="task-note">파일럿 케이스 + 플래너 네트워크 활용</div></div></div>
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">인센티브 구조 정교화 (월 20건 이상 시 45% 배분 등)</div><div class="task-note">스튜디오가 자발적으로 고객에게 권유하도록 유인</div></div></div>
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">정산 자동화 시스템 고도화</div><div class="task-note">스튜디오별 실적 대시보드 제공 → 신뢰도 상승</div></div></div>
+      </div>
+    </div>
+
+    <div class="phase-block">
+      <div class="phase-header">
+        <div class="phase-badge">PHASE 3</div>
+        <div class="phase-title">전국화 — 광역시 진출 + 웨딩 데이터 플랫폼</div>
+        <div class="phase-period">6 ~ 12개월</div>
+      </div>
+      <div class="task-list">
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">광역시(부산·대구·대전·인천) 진출</div><div class="task-note">수도권 성공 케이스 들고 지방 주요 스튜디오 선점</div></div></div>
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">영업 전담 인력 1~2명 채용</div><div class="task-note">혼자 전국 다니기는 불가 → 이 시점엔 채용 필수</div></div></div>
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">청첩장 외 추가 상품 라인업 확장</div><div class="task-note">영상 청첩장 / 웨딩 앨범 / 답례품 연계 등</div></div></div>
+        <div class="task-item" onclick="toggleTask(this)"><div class="task-cb"></div><div><div class="task-text">웨딩 데이터 마케팅 플랫폼으로 진화 검토</div><div class="task-note">예비부부 DB → 식권·영상·허니문 등 추가 수익화</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: PAMPHLET -->
+  <div id="tab-pamphlet" class="tab-content">
+    <div class="t-title">팜플렛 자료실</div>
+    <div class="t-sub">용도별로 준비된 팜플렛 3종과 추가 자료를 관리합니다.</div>
+
+    <div class="pam-tabs">
+      <button class="pam-tab active" onclick="switchPam('A',this)">A형 — 수익 중심</button>
+      <button class="pam-tab" onclick="switchPam('B',this)">B형 — 브랜드 중심</button>
+      <button class="pam-tab" onclick="switchPam('C',this)">C형 — 플래너용</button>
+    </div>
+
+    <div id="pam-A" class="pam-display">
+      <div class="pam-title">월 최대 36만원, 비용은 0원입니다</div>
+      <div class="pam-tagline">웨딩스튜디오 전용 스마트 청첩장 솔루션 — 수익형 제안서</div>
+      <div class="pam-stats">
+        <div class="pam-stat"><span class="ps-num">0원</span><span class="ps-lbl">초기 도입 비용</span></div>
+        <div class="pam-stat"><span class="ps-num">40%</span><span class="ps-lbl">스튜디오 순수익 배분</span></div>
+        <div class="pam-stat"><span class="ps-num">월 36만원</span><span class="ps-lbl">30건 판매 기준 예상수익</span></div>
+      </div>
+      <div class="pam-section">
+        <div class="pam-section-title">지금 이 순간 수익이 새고 있습니다</div>
+        <p>사진 고르러 셀렉실에 온 예비부부들, 청첩장은 집에 가서 다른 곳에서 만듭니다. 우리 스튜디오에서 찍은 사진을 쓰는데도 수익은 다른 곳으로 갑니다. 이 솔루션은 그 수익을 되찾아드립니다.</p>
+      </div>
+      <div class="pam-section">
+        <div class="pam-section-title">이렇게 작동합니다</div>
+        <p>① 셀렉 중 태블릿을 건네드립니다 → ② 고객이 방금 고른 사진으로 청첩장을 완성합니다 → ③ 현장에서 바로 결제합니다. 직원이 설명할 필요도, 따로 인력을 쓸 필요도 없습니다.</p>
+      </div>
+      <div class="pam-section">
+        <div class="pam-section-title">리스크 제로 조건</div>
+        <p>장비 무상 제공 · 유지보수 본사 부담 · 언제든 중단 가능 · 매월 자동 정산. 사장님이 부담할 것은 단 하나도 없습니다.</p>
+      </div>
+      <div class="pam-cta">무료 도입 문의 → 010-0000-0000</div>
+    </div>
+
+    <div id="pam-B" class="pam-display" style="display:none">
+      <div class="pam-title">우리 스튜디오가 '프리미엄 디지털 갤러리'가 됩니다</div>
+      <div class="pam-tagline">웨딩스튜디오 브랜드 가치 제고형 제안서</div>
+      <div class="pam-stats">
+        <div class="pam-stat"><span class="ps-num">현장</span><span class="ps-lbl">즉시 시연 가능</span></div>
+        <div class="pam-stat"><span class="ps-num">20종+</span><span class="ps-lbl">프리미엄 청첩장 디자인</span></div>
+        <div class="pam-stat"><span class="ps-num">무제한</span><span class="ps-lbl">수정 가능</span></div>
+      </div>
+      <div class="pam-section">
+        <div class="pam-section-title">고객 경험이 달라집니다</div>
+        <p>셀렉이 끝나는 순간, 방금 고른 나만의 사진으로 청첩장이 완성됩니다. "이 스튜디오는 다르다"는 인상은 그 순간에 만들어집니다. 고급 서비스 스튜디오라는 포지셔닝이 자연스럽게 형성됩니다.</p>
+      </div>
+      <div class="pam-section">
+        <div class="pam-section-title">차별화 포인트</div>
+        <p>타 스튜디오에는 없는 현장 즉시 청첩장 서비스. SNS에서 "어디서 만들었어?"라는 반응이 자연스럽게 이어집니다. 브랜드 인지도와 재방문율 모두 높아집니다.</p>
+      </div>
+      <div class="pam-section">
+        <div class="pam-section-title">도입 조건</div>
+        <p>장비 무상 · 비용 0원 · 수익은 판매가의 40%. 브랜드 가치를 높이면서 부가수익까지 챙길 수 있는 유일한 솔루션입니다.</p>
+      </div>
+      <div class="pam-cta">도입 상담 문의 → 010-0000-0000</div>
+    </div>
+
+    <div id="pam-C" class="pam-display" style="display:none">
+      <div class="pam-title">파트너 플래너님, 함께 수익을 만들어요</div>
+      <div class="pam-tagline">웨딩플래너 파트너십 제안서</div>
+      <div class="pam-stats">
+        <div class="pam-stat"><span class="ps-num">건당</span><span class="ps-lbl">3,000원 파트너 수수료</span></div>
+        <div class="pam-stat"><span class="ps-num">월 30건</span><span class="ps-lbl">스튜디오 기준 36만원 수익</span></div>
+        <div class="pam-stat"><span class="ps-num">100%</span><span class="ps-lbl">투명 정산 시스템</span></div>
+      </div>
+      <div class="pam-section">
+        <div class="pam-section-title">플래너님이 얻는 것</div>
+        <p>담당 스튜디오에 이 솔루션을 소개해주시면, 실제 판매가 발생할 때마다 건당 수수료가 지급됩니다. 한 번 소개하면 스튜디오가 운영하는 동안 계속 수익이 발생합니다.</p>
+      </div>
+      <div class="pam-section">
+        <div class="pam-section-title">고객 만족도도 높아집니다</div>
+        <p>예비부부들이 셀렉 현장에서 바로 청첩장을 완성하는 경험은 감동적입니다. 플래너님의 서비스 품질이 함께 올라가는 효과가 있습니다.</p>
+      </div>
+      <div class="pam-section">
+        <div class="pam-section-title">파트너 지원</div>
+        <p>전담 파트너 매니저 배정 · 실적 대시보드 제공 · 월 정기 미팅 · 신규 서비스 우선 안내.</p>
+      </div>
+      <div class="pam-cta">파트너 신청 → 010-0000-0000</div>
+    </div>
+
+    <div class="pam-actions">
+      <button class="btn-outline" onclick="printPam()">🖨️ 현재 팜플렛 인쇄</button>
+      <button class="btn-outline" onclick="alert('Canva 또는 NotebookLM으로 제작 후 구글드라이브 링크를 아래에 추가하세요.')">✏️ Canva에서 편집</button>
+    </div>
+
+    <div style="margin-top:28px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:12px;color:var(--gold-light)">📎 추가 자료 링크</div>
+      <div class="file-links" id="fileLinks">
+        <div class="file-link-item"><span class="fi-icon">📄</span><a href="#" target="_blank">팜플렛 A형 (Canva 편집본) — 추가 예정</a><span class="fi-date">미등록</span></div>
+        <div class="file-link-item"><span class="fi-icon">📄</span><a href="#" target="_blank">계약서 초안 — 추가 예정</a><span class="fi-date">미등록</span></div>
+        <div class="file-link-item"><span class="fi-icon">📊</span><a href="#" target="_blank">수익 시뮬레이션 스프레드시트 — 추가 예정</a><span class="fi-date">미등록</span></div>
+      </div>
+      <div class="upload-area" onclick="addFileLink()">
+        <div class="upload-icon">🔗</div>
+        <div class="upload-text">+ 구글드라이브 링크 추가하기<br><span style="font-size:11px;color:var(--w40)">PDF·PPT·Canva 링크를 여기에 등록하세요</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: PIPELINE -->
+  <div id="tab-pipeline" class="tab-content">
+    <div class="t-title">영업 파이프라인</div>
+    <div class="t-sub">스튜디오별 영업 진행 현황을 관리합니다. 카드를 클릭해 단계를 이동하세요.</div>
+    <div class="pipeline" id="pipeline">
+      <div class="pl-col" data-stage="0">
+        <div class="pl-col-title">미접촉 <span class="pl-count" id="cnt0">0</span></div>
+        <div class="pl-cards" id="stage0"></div>
+        <button class="pl-add-btn" onclick="openAddModal(0)">+ 스튜디오 추가</button>
+      </div>
+      <div class="pl-col" data-stage="1">
+        <div class="pl-col-title">연락 중 <span class="pl-count" id="cnt1">0</span></div>
+        <div class="pl-cards" id="stage1"></div>
+        <button class="pl-add-btn" onclick="openAddModal(1)">+ 스튜디오 추가</button>
+      </div>
+      <div class="pl-col" data-stage="2">
+        <div class="pl-col-title">시연 완료 <span class="pl-count" id="cnt2">0</span></div>
+        <div class="pl-cards" id="stage2"></div>
+        <button class="pl-add-btn" onclick="openAddModal(2)">+ 스튜디오 추가</button>
+      </div>
+      <div class="pl-col" data-stage="3">
+        <div class="pl-col-title">계약 완료 <span class="pl-count" id="cnt3">0</span></div>
+        <div class="pl-cards" id="stage3"></div>
+        <button class="pl-add-btn" onclick="openAddModal(3)">+ 스튜디오 추가</button>
+      </div>
+      <div class="pl-col" data-stage="4">
+        <div class="pl-col-title">운영 중 <span class="pl-count" id="cnt4">0</span></div>
+        <div class="pl-cards" id="stage4"></div>
+        <button class="pl-add-btn" onclick="openAddModal(4)">+ 스튜디오 추가</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: TODO -->
+  <div id="tab-todo" class="tab-content">
+    <div class="t-title">내 할일</div>
+    <div class="t-sub">지금 당장 해야 할 일부터 나중에 할 일까지. 완료하면 체크하세요.</div>
+    <div class="todo-sections" id="todoSections">
+      <div class="todo-col">
+        <div class="todo-col-title">🔥 지금 당장 <span class="todo-badge badge-now">NOW</span></div>
+        <div class="todo-items" id="todo-now"></div>
+        <div class="add-todo"><input type="text" placeholder="할일 추가..." id="addNow"><button onclick="addTodo('now','addNow')">+</button></div>
+      </div>
+      <div class="todo-col">
+        <div class="todo-col-title">📅 이번 주 안에 <span class="todo-badge badge-soon">SOON</span></div>
+        <div class="todo-items" id="todo-soon"></div>
+        <div class="add-todo"><input type="text" placeholder="할일 추가..." id="addSoon"><button onclick="addTodo('soon','addSoon')">+</button></div>
+      </div>
+      <div class="todo-col">
+        <div class="todo-col-title">📌 이번 달 안에 <span class="todo-badge badge-later">LATER</span></div>
+        <div class="todo-items" id="todo-later"></div>
+        <div class="add-todo"><input type="text" placeholder="할일 추가..." id="addLater"><button onclick="addTodo('later','addLater')">+</button></div>
+      </div>
+      <div class="todo-col">
+        <div class="todo-col-title">✅ 완료됨 <span class="todo-badge badge-done">DONE</span></div>
+        <div class="todo-items" id="todo-done"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: REVENUE -->
+  <div id="tab-revenue" class="tab-content">
+    <div class="t-title">수익 트래킹</div>
+    <div class="t-sub">스튜디오별 월 판매 건수를 입력하면 수익이 자동으로 계산됩니다.</div>
+    <div class="rev-header">
+      <div class="rev-stat"><div class="rev-stat-num" id="rev-studios">0</div><div class="rev-stat-lbl">운영 중인 스튜디오</div></div>
+      <div class="rev-stat"><div class="rev-stat-num" id="rev-total-sales">0건</div><div class="rev-stat-lbl">이번 달 총 판매 건수</div></div>
+      <div class="rev-stat"><div class="rev-stat-num" id="rev-total-rev">0원</div><div class="rev-stat-lbl">이번 달 총 순수익</div></div>
+      <div class="rev-stat"><div class="rev-stat-num" id="rev-annual">0원</div><div class="rev-stat-lbl">연간 기대 수익 (x12)</div></div>
+    </div>
+    <table class="rev-table" id="revTable">
+      <thead><tr><th>스튜디오명</th><th>위치</th><th>상태</th><th>이번 달 판매</th><th>순수익</th><th>계약일</th></tr></thead>
+      <tbody id="revBody"></tbody>
+    </table>
+    <div class="add-studio">
+      <input type="text" placeholder="스튜디오명" id="addRevName">
+      <input type="text" placeholder="위치 (예: 서울 강남)" id="addRevLoc" style="max-width:160px">
+      <button class="btn-gold" onclick="addRevStudio()">+ 스튜디오 추가</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-title">스튜디오 추가</div>
+    <input type="text" class="modal-input" id="modalName" placeholder="스튜디오 이름">
+    <input type="text" class="modal-input" id="modalLoc" placeholder="위치 (예: 서울 강남구)">
+    <div class="modal-btns">
+      <button class="modal-cancel" onclick="closeModal()">취소</button>
+      <button class="modal-ok" onclick="confirmAdd()">추가하기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+var PW = 'wedding2026';
+var studioData = [];
+var revStudios = [];
+var todos = {now:[],soon:[],later:[],done:[]};
+var addingStage = 0;
+
+function doLogin(){
+  var v = document.getElementById('pwInput').value;
+  if(v === PW){
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('mainApp').style.display='block';
+    initAll();
+  } else {
+    document.getElementById('loginErr').textContent='비밀번호가 맞지 않습니다.';
+    document.getElementById('pwInput').value='';
+  }
+}
+function logout(){
+  document.getElementById('mainApp').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('pwInput').value='';
+  document.getElementById('loginErr').textContent='';
+}
+
+function switchTab(name,btn){
+  document.querySelectorAll('.tab-content').forEach(function(el){el.classList.remove('active')});
+  document.querySelectorAll('.tab-btn').forEach(function(el){el.classList.remove('active')});
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+
+function toggleTask(el){
+  el.classList.toggle('done');
+  var cb = el.querySelector('.task-cb');
+  cb.textContent = el.classList.contains('done') ? '✓' : '';
+}
+
+// PAMPHLET
+function switchPam(v,btn){
+  document.querySelectorAll('[id^="pam-"]').forEach(function(el){el.style.display='none'});
+  document.getElementById('pam-'+v).style.display='block';
+  document.querySelectorAll('.pam-tab').forEach(function(el){el.classList.remove('active')});
+  btn.classList.add('active');
+}
+function printPam(){window.print()}
+function addFileLink(){
+  var url = prompt('구글드라이브 또는 Canva 링크를 입력하세요:');
+  var name = prompt('파일 이름:');
+  if(url && name){
+    var list = document.getElementById('fileLinks');
+    var item = document.createElement('div');
+    item.className = 'file-link-item';
+    item.innerHTML = '<span class="fi-icon">📄</span><a href="'+url+'" target="_blank">'+name+'</a><span class="fi-date">'+new Date().toLocaleDateString('ko-KR')+'</span>';
+    list.appendChild(item);
+  }
+}
+
+// PIPELINE
+function initPipeline(){updatePipelineCounts()}
+function openAddModal(stage){
+  addingStage = stage;
+  document.getElementById('addModal').classList.add('open');
+  document.getElementById('modalName').focus();
+}
+function closeModal(){document.getElementById('addModal').classList.remove('open')}
+function confirmAdd(){
+  var name = document.getElementById('modalName').value.trim();
+  var loc = document.getElementById('modalLoc').value.trim();
+  if(!name) return;
+  var studio = {id:Date.now(), name:name, loc:loc||'위치 미입력', stage:addingStage, date:new Date().toLocaleDateString('ko-KR')};
+  studioData.push(studio);
+  renderCard(studio);
+  updatePipelineCounts();
+  document.getElementById('modalName').value='';
+  document.getElementById('modalLoc').value='';
+  closeModal();
+}
+function renderCard(s){
+  var col = document.getElementById('stage'+s.stage);
+  var card = document.createElement('div');
+  card.className = 'pl-card';
+  card.id = 'card-'+s.id;
+  card.innerHTML = '<div class="pl-card-name">'+s.name+'</div><div class="pl-card-loc">📍 '+s.loc+'</div><div class="pl-card-date">등록: '+s.date+'</div><div class="pl-card-actions">'+(s.stage>0?'<button class="pl-move-btn" onclick="moveCard('+s.id+',-1)">← 이전</button>':'')+(s.stage<4?'<button class="pl-move-btn" onclick="moveCard('+s.id+',1)">다음 →</button>':'')+'<button class="pl-move-btn" style="color:var(--red)" onclick="removeCard('+s.id+')">삭제</button></div>';
+  col.appendChild(card);
+}
+function moveCard(id,dir){
+  var s = studioData.find(function(x){return x.id===id});
+  if(!s) return;
+  var newStage = s.stage+dir;
+  if(newStage<0||newStage>4) return;
+  var old = document.getElementById('card-'+id);
+  if(old) old.remove();
+  s.stage = newStage;
+  renderCard(s);
+  updatePipelineCounts();
+}
+function removeCard(id){
+  studioData = studioData.filter(function(x){return x.id!==id});
+  var el = document.getElementById('card-'+id);
+  if(el) el.remove();
+  updatePipelineCounts();
+}
+function updatePipelineCounts(){
+  for(var i=0;i<5;i++){
+    var cnt = document.querySelectorAll('#stage'+i+' .pl-card').length;
+    document.getElementById('cnt'+i).textContent=cnt;
+  }
+}
+
+// TODO
+var defaultTodos = {
+  now:['파일럿 스튜디오 2곳 컨택','태블릿 데모 앱 최종 점검','팸플렛 인쇄 발주'],
+  soon:['계약서 초안 법무 검토 의뢰','홈페이지 도메인 구매 및 배포','영업 스크립트 작성'],
+  later:['웨딩 박람회 일정 확인','플래너 파트너 리스트 20명 작성','수익 정산 시스템 테스트'],
+  done:[]
+};
+function initTodos(){
+  Object.keys(defaultTodos).forEach(function(k){
+    defaultTodos[k].forEach(function(t){renderTodo(k,t,false)});
+  });
+}
+function renderTodo(bucket,text,done){
+  var list = document.getElementById('todo-'+bucket);
+  var item = document.createElement('div');
+  item.className = 'todo-item'+(done?' done':'');
+  item.innerHTML = '<div class="todo-cb">'+(done?'✓':'')+'</div><div class="todo-text-wrap"><div class="todo-text">'+text+'</div></div>';
+  item.onclick = function(){
+    var isDone = item.classList.toggle('done');
+    item.querySelector('.todo-cb').textContent = isDone ? '✓' : '';
+    if(isDone){
+      document.getElementById('todo-done').appendChild(item);
+    }
+  };
+  list.appendChild(item);
+}
+function addTodo(bucket, inputId){
+  var input = document.getElementById(inputId);
+  var text = input.value.trim();
+  if(!text) return;
+  renderTodo(bucket,text,false);
+  input.value='';
+}
+
+// REVENUE
+function initRevenue(){updateRevSummary()}
+function addRevStudio(){
+  var name = document.getElementById('addRevName').value.trim();
+  var loc = document.getElementById('addRevLoc').value.trim();
+  if(!name) return;
+  var s = {id:Date.now(),name:name,loc:loc||'미입력',sales:0,date:new Date().toLocaleDateString('ko-KR')};
+  revStudios.push(s);
+  renderRevRow(s);
+  updateRevSummary();
+  document.getElementById('addRevName').value='';
+  document.getElementById('addRevLoc').value='';
+}
+function renderRevRow(s){
+  var tbody = document.getElementById('revBody');
+  var tr = document.createElement('tr');
+  tr.id='rev-'+s.id;
+  tr.innerHTML='<td style="font-weight:700">'+s.name+'</td><td style="color:var(--w70);font-size:12px">'+s.loc+'</td><td><span class="status-dot dot-on"></span>운영 중</td><td><input type="number" class="rev-input" value="0" min="0" oninput="updateRevRow('+s.id+',this.value)"></td><td class="text-gold" id="net-'+s.id+'">0원</td><td style="color:var(--w40);font-size:12px">'+s.date+'</td>';
+  tbody.appendChild(tr);
+}
+function updateRevRow(id,v){
+  var s = revStudios.find(function(x){return x.id===id});
+  if(s){s.sales=parseInt(v)||0;document.getElementById('net-'+id).textContent=(s.sales*12000).toLocaleString()+'원';}
+  updateRevSummary();
+}
+function updateRevSummary(){
+  var totalSales = revStudios.reduce(function(a,s){return a+s.sales},0);
+  var totalRev = totalSales * 12000;
+  document.getElementById('rev-studios').textContent = revStudios.length+'개소';
+  document.getElementById('rev-total-sales').textContent = totalSales+'건';
+  document.getElementById('rev-total-rev').textContent = totalRev.toLocaleString()+'원';
+  document.getElementById('rev-annual').textContent = (totalRev*12).toLocaleString()+'원';
+}
+
+function initAll(){initPipeline();initTodos();initRevenue()}
+</script>
+</body>
+</html>
