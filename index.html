@@ -454,7 +454,7 @@ document.querySelectorAll('.reveal').forEach(function(el){obs.observe(el)});
 function handleSubmit(e){
   var form=e.target;
   var email=form.action;
-  if(email.includes('action="https://formsubmit.co/maddeng@naver.com"')){
+if(email.includes('YOUR_EMAIL_HERE')){
     e.preventDefault();
     alert('문의가 접수되었습니다.\n담당자가 48시간 내에 연락드리겠습니다. 감사합니다!');
     return false;
